@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import type { IncomingMessage, Server } from "node:http";
 import { WebSocketServer, type WebSocket } from "ws";
-import type { MediaRelay } from "./types.ts";
+import { RELAY_SAMPLE_RATE, type MediaRelay } from "./types.ts";
 
 export interface TicketGrant {
   readonly callId: string;
@@ -47,7 +47,7 @@ export interface RelayOptions {
   readonly maxPayloadBytes?: number;
 }
 
-export const RELAY_SAMPLE_RATE = 24_000;
+export { RELAY_SAMPLE_RATE };
 /** Text frame the relay sends when the provider noticed the user interrupted. */
 export const RELAY_INTERRUPTED = JSON.stringify({ type: "interrupted" });
 const RELAY_READY = JSON.stringify({ type: "ready" });

@@ -55,7 +55,7 @@ test("browser: start, captions, working, hang-up against the real handler", asyn
   await tick();
   await tick();
   let state = r.call.getState();
-  assert.deepEqual(state.transcript.map((t) => t.text), ["Hello"]);
+  assert.deepEqual(state.transcript.map((t) => t.text), ["Hello", "Done: Do the thing"]);
   assert.ok(r.states.includes("working"), `working seen in ${r.states.join(",")}`);
   assert.equal(state.status, "listening");
   assert.equal(r.server.controller.lines[0]!.said[0]!.text, "Done: Do the thing");

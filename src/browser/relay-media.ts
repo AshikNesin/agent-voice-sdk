@@ -1,4 +1,4 @@
-import { RELAY_SAMPLE_RATE } from "../relay.ts";
+import { RELAY_SAMPLE_RATE } from "../types.ts";
 import type { BrowserMedia, BrowserMediaContext } from "./types.ts";
 
 const PROCESSOR_SIZE = 4_096;

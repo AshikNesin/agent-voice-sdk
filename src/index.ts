@@ -9,6 +9,7 @@ export {
   type MicErrorCode,
 } from "./errors.ts";
 export { spokenText, recentHistory, splitSpoken } from "./text.ts";
+export { RELAY_SAMPLE_RATE } from "./types.ts";
 export type {
   CallEndReason,
   CallEvent,

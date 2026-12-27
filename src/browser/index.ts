@@ -2,7 +2,7 @@ export { createVoiceCall } from "./client.ts";
 export { openMic, micError, applyMute, rms } from "./media.ts";
 export { stepDucking, createDuckingState, DUCK_VOLUME } from "./ducking.ts";
 export { floatToInt16, int16ToFloat } from "./relay-media.ts";
-export { RELAY_SAMPLE_RATE } from "../relay.ts";
+export { RELAY_SAMPLE_RATE } from "../types.ts";
 export {
   DEFAULT_REDIAL_BACKOFF_MS,
   SPEAKING_LEVEL,

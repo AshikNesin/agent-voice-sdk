@@ -21,14 +21,17 @@
     "./deepgram": "./dist/deepgram.js",
     "./deepgram/client": "./dist/deepgram-client.js",
     "./fake": "./dist/fake.js",
-    "./fake/client": "./dist/fake-client.js"
+    "./fake/client": "./dist/fake-client.js",
+    "./package.json": "."
   },
   "scripts": {
-    "build": "tsdown",
+    "build": "tsdown && node scripts/check-browser-bundle.mjs",
     "check": "tsc --noEmit",
     "test": "node --test --test-concurrency=1 \"tests/**/*.test.ts\"",
     "test:adapters": "node --test tests/adapters/*.test.ts",
-    "example": "node examples/node/server.ts"
+    "example": "node examples/node/server.ts",
+    "prepublishOnly": "npm run check && npm test && npm run build",
+    "release": "npm version patch && npm publish"
   },
   "dependencies": {
     "ws": "^8.18.0"
@@ -52,9 +55,28 @@
     "voice",
     "realtime",
     "webrtc",
-    "agent",
+    "voice-agent",
+    "ai-agent",
     "openai",
+    "gpt-live",
     "deepgram",
-    "react"
-  ]
+    "react",
+    "typescript",
+    "sdk"
+  ],
+  "author": {
+    "name": "Ashik Nesin",
+    "url": "https://ashiknesin.com"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AshikNesin/voice-agent-sdk.git"
+  },
+  "homepage": "https://github.com/AshikNesin/voice-agent-sdk#readme",
+  "bugs": "https://github.com/AshikNesin/voice-agent-sdk/issues",
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "funding": "https://github.com/sponsors/AshikNesin"
 }

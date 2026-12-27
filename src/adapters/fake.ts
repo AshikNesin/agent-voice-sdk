@@ -24,7 +24,7 @@ export interface FakeAdapterOptions {
   /** `relay` exercises the server audio path; `none` needs no microphone in the browser. */
   readonly media?: "relay" | "none";
   readonly capabilities?: Partial<VoiceCapabilities>;
-  /** Played once the line is open. Steps can also be sent by hand through `controller`. */
+  /** Played each time a line opens. Steps can also be sent by hand through `controller`. */
   readonly script?: readonly FakeStep[];
   /** Hold acknowledgements so `say()` stays pending until the line closes or `releaseAcks()`. */
   readonly holdAcks?: boolean;
@@ -155,6 +155,7 @@ class FakeLine {
     const item: PendingSpeech = { text, taskId };
     if (!this.#holdAcks) {
       this.#spoken.push(text);
+      this.spoken(text);
       return Promise.resolve("accepted");
     }
     return new Promise((resolve) => {
@@ -210,11 +211,18 @@ class FakeLine {
   private release(accepted: boolean): void {
     this.state.closed = !accepted || this.state.closed;
     for (const [text, held] of this.#held) {
-      if (accepted) this.#spoken.push(text);
-      else this.#lost.push(held.item);
+      if (accepted) {
+        this.#spoken.push(text);
+        this.spoken(text);
+      } else this.#lost.push(held.item);
       held.resolve(accepted ? "accepted" : "unknown");
     }
     this.#held.clear();
+  }
+
+  /** Like a real provider, accepted speech comes back as an assistant transcript. */
+  private spoken(text: string): void {
+    this.emit({ type: "said", delta: text });
   }
 
   toLine(): CallLine {
@@ -277,11 +285,7 @@ export function fakeAdapter(options: FakeAdapterOptions = {}): FakeAdapter {
       lines.push(line);
       for (const item of input.openingSpeech) void line.say(item.text, item.taskId);
       line.emit({ type: "started" });
-      if (script.length > 0) {
-        const steps = script;
-        script = [];
-        void play(steps);
-      }
+      if (script.length > 0) void play(script);
       return line.toLine();
     },
     controller: {

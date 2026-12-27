@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 440" width="960" height="440" role="img" aria-label="Your server owns the call; audio takes the path each provider needs">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#64748b"/>
+    </marker>
+    <marker id="arrowAudio" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2563eb"/>
+    </marker>
+    <style>
+      .box { fill:#fff; stroke:#cbd5e1; stroke-width:1.5; rx:10; }
+      .dark .box { fill:#0f172a; stroke:#334155; }
+      .label { font:600 15px -apple-system, system-ui, Segoe UI, sans-serif; fill:#0f172a; }
+      .sub { font:400 12px -apple-system, system-ui, Segoe UI, sans-serif; fill:#64748b; }
+      .dark .label { fill:#f1f5f9; } .dark .sub { fill:#94a3b8; }
+      .title { font:700 13px -apple-system, system-ui, Segoe UI, sans-serif; fill:#334155; letter-spacing:.08em; text-transform:uppercase; }
+      .dark .title { fill:#94a3b8; }
+      .ctrl { stroke:#64748b; stroke-width:1.5; fill:none; marker-end:url(#arrow); }
+      .audio { stroke:#2563eb; stroke-width:2.5; fill:none; marker-end:url(#arrowAudio); }
+      .relay { stroke:#2563eb; stroke-width:2.5; fill:none; stroke-dasharray:6 5; marker-end:url(#arrowAudio); }
+      .tag { font:600 11px -apple-system, system-ui, Segoe UI, sans-serif; fill:#2563eb; }
+      .tag2 { font:600 11px -apple-system, system-ui, Segoe UI, sans-serif; fill:#64748b; }
+      .agent { fill:#ecfdf5; stroke:#10b981; stroke-width:2; rx:10; }
+      .dark .agent { fill:#064e3b; stroke:#34d399; }
+      @media (prefers-color-scheme: dark) { svg { background:#0b1120; } }
+    </style>
+  </defs>
+
+  <!-- Browser -->
+  <rect x="24" y="52" width="250" height="330" rx="16" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="40" y="40" class="title">Browser</text>
+  <g class="dark">
+    <rect x="44" y="76" width="210" height="56" rx="10" class="box"/>
+    <text x="60" y="99" class="label">useVoiceAgent</text>
+    <text x="60" y="118" class="sub">status · transcript · mute · hang up</text>
+  </g>
+  <g class="dark">
+    <rect x="44" y="150" width="210" height="56" rx="10" class="box"/>
+    <text x="60" y="173" class="label">Browser adapter</text>
+    <text x="60" y="192" class="sub">microphone · playback · WebRTC or relay</text>
+  </g>
+  <text x="44" y="248" class="tag2">https: start · captions · state (SSE)</text>
+  <text x="44" y="266" class="tag">wss: PCM audio to the relay (Deepgram)</text>
+  <text x="44" y="284" class="tag">direct WebRTC audio to OpenAI</text>
+  <rect x="44" y="304" width="210" height="60" rx="10" fill="#eff6ff" stroke="#bfdbfe"/>
+  <text x="60" y="328" class="label" fill="#1e3a8a">Your React app</text>
+  <text x="60" y="347" class="sub">renders the hook's state</text>
+
+  <!-- Your server -->
+  <rect x="356" y="52" width="270" height="330" rx="16" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="372" y="40" class="title">Your server (Node)</text>
+  <g class="dark">
+    <rect x="376" y="76" width="230" height="56" rx="10" class="box"/>
+    <text x="392" y="99" class="label">Voice handler</text>
+    <text x="392" y="118" class="sub">authorize · start · redial · hang up · SSE</text>
+  </g>
+  <g class="dark">
+    <rect x="376" y="150" width="230" height="56" rx="10" class="box"/>
+    <text x="392" y="173" class="label">Call session</text>
+    <text x="392" y="192" class="sub">events · hand-off · reconnect · delivery</text>
+  </g>
+  <g>
+    <rect x="376" y="224" width="230" height="56" rx="10" class="agent"/>
+    <text x="392" y="247" class="label">Your agent</text>
+    <text x="392" y="266" class="sub">model · tools · memory · permissions</text>
+  </g>
+  <g class="dark">
+    <rect x="376" y="298" width="230" height="56" rx="10" class="box"/>
+    <text x="392" y="321" class="label">Server adapter</text>
+    <text x="392" y="340" class="sub">openai · deepgram · fake — same contract</text>
+  </g>
+
+  <!-- Provider -->
+  <rect x="708" y="52" width="228" height="330" rx="16" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="724" y="40" class="title">Voice provider</text>
+  <g class="dark">
+    <rect x="728" y="76" width="188" height="70" rx="10" class="box"/>
+    <text x="744" y="100" class="label">OpenAI GPT-Live</text>
+    <text x="744" y="119" class="sub">listens · takes turns · speaks</text>
+    <text x="744" y="136" class="sub">server sideband for say / context</text>
+  </g>
+  <g class="dark">
+    <rect x="728" y="160" width="188" height="70" rx="10" class="box"/>
+    <text x="744" y="184" class="label">Deepgram Voice Agent</text>
+    <text x="744" y="203" class="sub">listens · takes turns · speaks</text>
+    <text x="744" y="220" class="sub">audio through your relay</text>
+  </g>
+  <text x="728" y="262" class="sub">The provider never holds your agent's</text>
+  <text x="728" y="279" class="sub">tools or memory. It hands work off.</text>
+
+  <!-- Control arrows -->
+  <path class="ctrl" d="M149 132 L149 150"/>
+  <path class="ctrl" d="M254 104 L376 104"/>
+  <path class="ctrl" d="M491 132 L491 150"/>
+  <path class="ctrl" d="M491 206 L491 224" marker-start="url(#arrow)"/>
+  <path class="ctrl" d="M491 280 L491 298"/>
+  <path class="ctrl" d="M606 326 L728 326" marker-start="url(#arrow)"/>
+  <text x="612" y="316" class="tag2">control: say · context · events</text>
+  <text x="500" y="218" class="tag2">onTask · result</text>
+
+  <!-- Audio: direct -->
+  <path class="audio" d="M254 178 C 330 178, 560 111, 728 111" marker-start="url(#arrowAudio)"/>
+  <text x="430" y="150" class="tag">direct audio (WebRTC)</text>
+  <!-- Audio: relayed -->
+  <path class="relay" d="M254 196 C 330 230, 560 200, 728 196" marker-start="url(#arrowAudio)"/>
+  <text x="430" y="232" class="tag">relayed audio (WebSocket → relay → provider)</text>
+</svg>

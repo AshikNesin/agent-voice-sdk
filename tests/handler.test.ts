@@ -174,9 +174,7 @@ test("handler: the event stream starts with a snapshot and then carries captions
   assert.match(first, /^data: \{"type":"snapshot"/);
   s.adapter.controller.hear("Hello there");
   s.adapter.controller.task("Do it");
-  await readSome();
-  await readSome();
-  await readSome();
+  for (let i = 0; i < 12 && (text.match(/"type":"state"/g)?.length ?? 0) < 2; i++) await readSome();
   assert.match(text, /"type":"caption"/);
   assert.match(text, /"working":true/);
   assert.match(text, /"working":false/);

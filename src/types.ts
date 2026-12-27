@@ -3,6 +3,9 @@
  * and these shapes; the call session never talks to a provider directly.
  */
 
+/** Sample rate of the PCM16 audio the browser relay carries, in both directions. */
+export const RELAY_SAMPLE_RATE = 24_000;
+
 export type SpokenLine = { role: "user" | "assistant"; text: string };
 
 /** A reply the server wants spoken, optionally tied to the task it answers. */
