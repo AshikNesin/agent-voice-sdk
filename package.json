@@ -31,7 +31,7 @@
     "test:adapters": "node --test tests/adapters/*.test.ts",
     "example": "node examples/node/server.ts",
     "prepublishOnly": "npm run check && npm test && npm run build",
-    "release": "npm version patch && npm publish"
+    "release": "npm version patch && git push && git push --tags"
   },
   "dependencies": {
     "ws": "^8.18.0"

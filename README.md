@@ -146,6 +146,14 @@ Every adapter, including the fake, passes the same [shared test suite](./tests/a
 - [Security](./docs/security.md) — what the provider can and cannot do
 - [Example](./examples/node/server.ts) — a complete call in one file
 
+## Releasing
+
+```bash
+npm run release     # bumps the patch version, pushes main and the v* tag
+```
+
+The tag triggers [the Release workflow](./.github/workflows/release.yml), which runs the checks and publishes with provenance through npm trusted publishing — no token in CI. It needs the one-time trusted-publisher setup described in the workflow file.
+
 ## Development
 
 ```bash
