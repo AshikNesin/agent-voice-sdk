@@ -70,10 +70,10 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/AshikNesin/agent-voice-sdk.git"
+    "url": "git+https://github.com/AshikNesin/voice-agent-sdk.git"
   },
-  "homepage": "https://github.com/AshikNesin/agent-voice-sdk#readme",
-  "bugs": "https://github.com/AshikNesin/agent-voice-sdk/issues",
+  "homepage": "https://github.com/AshikNesin/voice-agent-sdk#readme",
+  "bugs": "https://github.com/AshikNesin/voice-agent-sdk/issues",
   "publishConfig": {
     "access": "public",
     "provenance": true
