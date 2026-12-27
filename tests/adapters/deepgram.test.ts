@@ -1,10 +1,26 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DEEPGRAM_DELEGATE_FUNCTION, DEFAULT_DEEPGRAM_THINK, deepgram } from "../../src/adapters/deepgram.ts";
+import { DEEPGRAM_CONVERSE_URL, DEEPGRAM_DELEGATE_FUNCTION, DEFAULT_DEEPGRAM_THINK, deepgram } from "../../src/adapters/deepgram.ts";
 import { DEEPGRAM_CAPABILITIES } from "../../src/adapters/deepgram.ts";
 import { VoiceAdapterError } from "../../src/errors.ts";
 import { KEY, FakeSocket, asMediaSocket, baseInput, pcm, type Harness } from "./harness.ts";
 import { adapterSuite, collect, tick } from "./suite.ts";
+
+/** Speaks Deepgram's handshake: sends Welcome on open and applies the first Settings it receives. */
+class DeepgramSocket extends FakeSocket {
+  private applied = false;
+  override open(): void {
+    super.open();
+    this.receiveText({ type: "Welcome", request_id: "req-welcome" });
+  }
+  override send(data: string | Buffer, options?: { binary?: boolean }): void {
+    super.send(data, options);
+    if (typeof data === "string" && data.includes('"type":"Settings"') && !this.applied) {
+      this.applied = true;
+      queueMicrotask(() => this.receiveText({ type: "SettingsApplied", request_id: "req-1" }));
+    }
+  }
+}
 
 interface Built extends Harness {
   sockets: FakeSocket[];
@@ -19,7 +35,7 @@ function build(options: { apiKey?: string; sleepAfterMs?: number } = {}): Built 
     keepAliveMs: 60,
     connectTimeoutMs: 500,
     createSocket: (url, headers) => {
-      const socket = new FakeSocket(url, headers);
+      const socket = new DeepgramSocket(url, headers);
       sockets.push(socket);
       queueMicrotask(() => {
         if (apiKey === "wrong-key") {
@@ -28,7 +44,6 @@ function build(options: { apiKey?: string; sleepAfterMs?: number } = {}): Built 
           return;
         }
         socket.open();
-        socket.receiveText({ type: "SettingsApplied", request_id: "req-1" });
       });
       return asMediaSocket(socket);
     },
@@ -178,6 +193,58 @@ test("deepgram: keepAwake holds the line while work runs", async () => {
   await tick(60);
   assert.equal(events.some((e) => e.type === "standby"), true);
   await line.close();
+});
+
+test("deepgram: uses the agent endpoint, waits for Welcome before Settings, and omits an empty context", async () => {
+  const h = build();
+  await h.adapter.open(baseInput({ history: [], session: { instructions: "x", history: [] } }));
+  assert.equal(h.sockets[0]!.url, DEEPGRAM_CONVERSE_URL);
+  assert.equal(DEEPGRAM_CONVERSE_URL, "wss://agent.deepgram.com/v1/agent/converse");
+  const settings = h.sockets[0]!.sentJson()[0]!;
+  assert.equal(settings.type, "Settings");
+  assert.equal("context" in settings.agent, false);
+  await h.adapter.open(baseInput());
+  assert.ok(h.sockets[1]!.sentJson()[0]!.agent.context);
+});
+
+test("deepgram: an Error before Settings is applied fails the open with the provider's reason", async () => {
+  const h = build();
+  const sockets: FakeSocket[] = h.sockets;
+  const adapter = deepgram({
+    apiKey: KEY,
+    connectTimeoutMs: 500,
+    createSocket: (url, headers) => {
+      const socket = new FakeSocket(url, headers);
+      sockets.push(socket);
+      queueMicrotask(() => {
+        socket.open();
+        socket.receiveText({ type: "Welcome" });
+        socket.receiveText({ type: "Error", code: "BAD_REQUEST", description: `model not available for ${KEY}` });
+      });
+      return asMediaSocket(socket);
+    },
+  });
+  await assert.rejects(adapter.open(baseInput()), (error: unknown) => {
+    assert.ok(error instanceof VoiceAdapterError);
+    assert.equal(error.code, "provider_error");
+    assert.equal(error.started, false);
+    assert.match(error.message, /model not available/);
+    assert.ok(!error.message.includes(KEY));
+    return true;
+  });
+});
+
+test("deepgram: retired think models are swapped for current ones and transcript segments are marked complete", async () => {
+  const h = build();
+  const { line, events } = await h.open({
+    session: { instructions: "x", history: [], native: { think: { provider: { type: "open_ai", model: "gpt-5-mini" } } } },
+  });
+  assert.deepEqual(h.sockets[0]!.sentJson()[0]!.agent.think.provider, { type: "open_ai", model: "gpt-6-luna" });
+  h.drive.heard("Hello");
+  const heard = events.find((e) => e.type === "heard");
+  assert.ok(heard && heard.type === "heard" && heard.complete === true);
+  await line.close();
+  assert.deepEqual(DEFAULT_DEEPGRAM_THINK.provider, { type: "open_ai", model: "gpt-6-luna", reasoning_mode: "low" });
 });
 
 test("deepgram: a rejected key maps to bad_key and started nothing", async () => {

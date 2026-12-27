@@ -405,11 +405,11 @@ export class CallSessionImpl<User = unknown> implements CallSession<User> {
     }
     switch (event.type) {
       case "heard":
-        this.#caption("user", event.delta);
+        this.#caption("user", event.delta, event.complete);
         this.#resetIdleTimer();
         return;
       case "said":
-        this.#caption("assistant", event.delta);
+        this.#caption("assistant", event.delta, event.complete);
         this.#resetIdleTimer();
         return;
       case "task":
@@ -435,7 +435,7 @@ export class CallSessionImpl<User = unknown> implements CallSession<User> {
         this.#resetIdleTimer();
         return;
       case "error":
-        this.#warn(event.message);
+        this.#lineError(event);
         return;
       case "closed": {
         if (typeof event.seconds === "number") {
@@ -452,7 +452,7 @@ export class CallSessionImpl<User = unknown> implements CallSession<User> {
     }
   }
 
-  #caption(speaker: "user" | "assistant", delta: string): void {
+  #caption(speaker: "user" | "assistant", delta: string, complete = false): void {
     if (!delta) return;
     const last = this.#transcript.at(-1);
     const canExtend =
@@ -461,7 +461,9 @@ export class CallSessionImpl<User = unknown> implements CallSession<User> {
       (speaker === "assistant" || this.#transcript.length - 1 >= this.#handedOffIndex);
     let line: TranscriptLine;
     if (canExtend && last) {
-      line = { ...last, text: last.text + delta };
+      // A completed segment followed by another is a new sentence: keep a space between them.
+      const sep = complete && last.text.length > 0 && !/\s$/.test(last.text) && !/^\s/.test(delta) ? " " : "";
+      line = { ...last, text: last.text + sep + delta };
       this.#transcript[this.#transcript.length - 1] = line;
     } else {
       line = { id: `c${++this.#captionSeq}`, speaker, text: delta, at: this.#now() };
@@ -630,6 +632,12 @@ export class CallSessionImpl<User = unknown> implements CallSession<User> {
     this.#reconnectTimer = undefined;
   }
 
+  /** Line errors are warnings the call survives; two codes are expected bookkeeping and stay quiet. */
+  #lineError(event: { code?: string; message: string }): void {
+    if (event.code && SILENT_LINE_ERROR_CODES.has(event.code)) return;
+    this.#warn(event.message);
+  }
+
   #warn(message: string): void {
     const clean = redact(message, this.secrets).slice(0, 300);
     if (!clean) return;
@@ -654,6 +662,8 @@ export class CallSessionImpl<User = unknown> implements CallSession<User> {
     this.#pageGoneTimer.unref?.();
   }
 }
+
+const SILENT_LINE_ERROR_CODES: ReadonlySet<string> = new Set(["context_injection_incomplete", "FUNCTION_CALL_CANCELLED"]);
 
 function toSpoken(line: TranscriptLine): { role: "user" | "assistant"; text: string } {
   return { role: line.speaker, text: line.text };

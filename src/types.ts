@@ -51,8 +51,8 @@ export interface MediaRelay {
 
 export type VoiceEvent = { readonly id?: string; readonly raw?: unknown } & (
   | { readonly type: "started" }
-  | { readonly type: "heard"; readonly delta: string; readonly at?: number }
-  | { readonly type: "said"; readonly delta: string; readonly at?: number }
+  | { readonly type: "heard"; readonly delta: string; readonly complete?: boolean; readonly at?: number }
+  | { readonly type: "said"; readonly delta: string; readonly complete?: boolean; readonly at?: number }
   | { readonly type: "interrupted" }
   | { readonly type: "task"; readonly taskId: string; readonly request?: string }
   | { readonly type: "usage"; readonly seconds: number }

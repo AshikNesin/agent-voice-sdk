@@ -1,6 +1,6 @@
 {
   "name": "@ashiknesin/voice-agent-sdk",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Add realtime voice to the AI agent you already have. Your server owns the call; the voice provider only listens and speaks.",
   "license": "MIT",
   "type": "module",

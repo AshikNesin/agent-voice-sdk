@@ -36,6 +36,22 @@ test("session: transcripts merge per speaker and reach the browser as captions",
   await rig.session.end();
 });
 
+test("session: completed transcript segments are spaced, and expected line errors stay quiet", async () => {
+  const rig = makeRig();
+  await rig.session.open();
+  const c = rig.adapter.controller;
+  c.emit({ type: "heard", delta: "Book a flight", complete: true });
+  c.emit({ type: "heard", delta: "to Paris", complete: true });
+  c.emit({ type: "heard", delta: " tomorrow" });
+  assert.equal(rig.session.snapshot().transcript[0]!.text, "Book a flight to Paris tomorrow");
+  c.emit({ type: "error", code: "context_injection_incomplete", message: "Not delivered" });
+  c.emit({ type: "error", code: "FUNCTION_CALL_CANCELLED", message: "Discarded" });
+  assert.equal(rig.events.filter((e) => e.type === "error").length, 0, "bookkeeping errors are not surfaced");
+  c.emit({ type: "error", code: "WARN_ME", message: "Something you should know" });
+  assert.equal(rig.events.filter((e) => e.type === "error").length, 1);
+  await rig.session.end();
+});
+
 test("session: a hand-off reaches onTask once, with the provider's words, and its result is spoken with the task id", async () => {
   const rig = makeRig();
   await rig.session.open();

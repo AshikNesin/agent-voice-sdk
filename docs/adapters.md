@@ -36,7 +36,7 @@ Per call, `session.native`:
 
 ## Deepgram Voice Agent — `@ashiknesin/voice-agent-sdk/deepgram`
 
-Deepgram has no browser credential, so audio passes through a relay on your server. The adapter owns the upstream WebSocket (`wss://api.deepgram.com/v1/agent/converse`).
+Deepgram has no browser credential, so audio passes through a relay on your server. The adapter owns the upstream WebSocket (`wss://agent.deepgram.com/v1/agent/converse`), waits for Deepgram's `Welcome` before sending `Settings`, and fails the open with Deepgram's own reason if an `Error` arrives first.
 
 ```ts
 deepgram({
@@ -54,7 +54,7 @@ Per call, `session.native`:
 {
   voice?: string;              // TTS model, default "flux-kit-en"; "aura-2-*" also works
   speechEagerness?: "low" | "medium" | "high";
-  think?: { provider: { type: "open_ai" | "anthropic" | "google" | "deepgram"; model: string; reasoning_mode?: "low" | "medium" | "high" } };
+  think?: { provider: { type: "open_ai" | "anthropic" | "google" | "deepgram"; model: string; reasoning_mode?: "low" | "medium" | "high" } }; // default open_ai/gpt-6-luna
   greeting?: string;           // Deepgram has no silent channel, so the opening line is fixed text
 }
 ```
@@ -65,6 +65,8 @@ Per call, `session.native`:
 | Silent context | Approximated: `UpdatePrompt` with a "background update, replaces the last one" prefix |
 | Speak | `InjectAgentMessage`; `accepted` on send, `InjectionRefused` moves the reply to `undelivered()` |
 | Hand-off | Client function `delegate_to_bot` with the user's words, answered at once |
+
+`DEEPGRAM_THINK_PRESETS` lists the thinking models Deepgram currently offers; a retired model (`gpt-5-mini`, `claude-3-5-haiku-latest`, `gemini-2.5-flash`) is swapped for its replacement automatically. Transcript segments arrive with `complete: true`, so consecutive sentences are spaced in the transcript.
 
 `media: "relay"` — call `calls.attach(server)`.
 

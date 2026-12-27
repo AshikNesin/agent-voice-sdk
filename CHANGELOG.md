@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.1
+
+Ports the latest voice-call fixes from tiny-agents.
+
+- Deepgram: new Voice Agent endpoint (`agent.deepgram.com`), `Welcome` handshake before `Settings`, `Error` before ready fails the open with the provider's reason, empty history no longer sends an empty `context`, current thinking models with automatic swaps for retired ones (`DEEPGRAM_THINK_PRESETS`).
+- Transcript segments carry `complete`; consecutive completed sentences are spaced when merged.
+- Line errors with the codes `context_injection_incomplete` and `FUNCTION_CALL_CANCELLED` are expected bookkeeping and no longer reach the browser as warnings.
+
 ## 0.1.0
 
 First release. Server-controlled calls for OpenAI GPT-Live and Deepgram Voice Agent.

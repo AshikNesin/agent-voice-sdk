@@ -51,12 +51,33 @@ export interface DeepgramOptions {
   readonly now?: () => number;
 }
 
-export const DEEPGRAM_CONVERSE_URL = "wss://api.deepgram.com/v1/agent/converse";
+export const DEEPGRAM_CONVERSE_URL = "wss://agent.deepgram.com/v1/agent/converse";
 export const DEEPGRAM_DELEGATE_FUNCTION = "delegate_to_bot";
 export const DEEPGRAM_SAMPLE_RATE = 24_000;
-export const DEFAULT_DEEPGRAM_THINK: DeepgramThink = {
-  provider: { type: "open_ai", model: "gpt-5-mini", reasoning_mode: "low" },
+/** Models Deepgram currently offers for the thinking step. Retired ones are swapped on use. */
+export const DEEPGRAM_THINK_PRESETS: readonly DeepgramThink[] = [
+  { provider: { type: "open_ai", model: "gpt-6-luna", reasoning_mode: "low" } },
+  { provider: { type: "open_ai", model: "gpt-5.4-mini", reasoning_mode: "low" } },
+  { provider: { type: "open_ai", model: "gpt-4.1-mini" } },
+  { provider: { type: "anthropic", model: "claude-haiku-4-5" } },
+  { provider: { type: "google", model: "gemini-2.5-flash-lite" } },
+  { provider: { type: "deepgram", model: "think-fast" } },
+];
+export const DEFAULT_DEEPGRAM_THINK: DeepgramThink = DEEPGRAM_THINK_PRESETS[0]!;
+
+const RETIRED_THINK_MODELS: Readonly<Record<string, string>> = {
+  "open_ai/gpt-5-mini": "open_ai/gpt-6-luna",
+  "anthropic/claude-3-5-haiku-latest": "anthropic/claude-haiku-4-5",
+  "google/gemini-2.5-flash": "google/gemini-2.5-flash-lite",
 };
+
+function currentThink(native: DeepgramNative | undefined): DeepgramThink {
+  const chosen = native?.think ?? DEFAULT_DEEPGRAM_THINK;
+  const mapped = RETIRED_THINK_MODELS[`${chosen.provider.type}/${chosen.provider.model}`];
+  if (!mapped) return chosen;
+  const [type, model] = mapped.split("/");
+  return { provider: { type: type as DeepgramThink["provider"]["type"], model: model! } };
+}
 
 const DELEGATE_RESPONSE =
   "Delegated. The owner's assistant agent is on it and its result will arrive as a system message. Acknowledge in a few words, then wait.";
@@ -84,7 +105,7 @@ function buildSettings(input: OpenCallInput<DeepgramNative>, spoken: readonly Sp
     .join("\n\n");
   const eagerness = EAGERNESS[native.speechEagerness ?? "medium"];
   const voice = native.voice ?? "flux-kit-en";
-  const think = native.think ?? DEFAULT_DEEPGRAM_THINK;
+  const think = currentThink(native);
   const history = [...input.history, ...spoken].map((line) => ({ type: "History", role: line.role, content: line.text }));
   return {
     type: "Settings",
@@ -93,7 +114,8 @@ function buildSettings(input: OpenCallInput<DeepgramNative>, spoken: readonly Sp
       output: { encoding: "linear16", sample_rate: DEEPGRAM_SAMPLE_RATE, container: "none" },
     },
     agent: {
-      context: { messages: history },
+      // Deepgram rejects an empty context; send it only when there is history.
+      ...(history.length > 0 ? { context: { messages: history } } : {}),
       ...(native.greeting?.trim() ? { greeting: native.greeting.trim() } : {}),
       listen: {
         provider: {
@@ -235,7 +257,18 @@ export function deepgram(options: DeepgramOptions): VoiceAdapter<"deepgram", Dee
         socket = ws;
         return new Promise<void>((resolve, reject) => {
           let settled = false;
+          let settingsSent = false;
+          // Deepgram sends Welcome before it accepts Settings. If it never does, try anyway.
+          const welcomeTimer = setTimeout(sendSettings, 2_000);
+          welcomeTimer.unref?.();
+          function sendSettings(): void {
+            if (settingsSent || closed) return;
+            settingsSent = true;
+            clearTimeout(welcomeTimer);
+            send(buildSettings(input, spoken));
+          }
           const fail = (error: VoiceAdapterError) => {
+            clearTimeout(welcomeTimer);
             if (settled) return;
             settled = true;
             clearTimeout(timer);
@@ -254,6 +287,9 @@ export function deepgram(options: DeepgramOptions): VoiceAdapter<"deepgram", Dee
               return;
             }
             switch (message.type) {
+              case "Welcome":
+                sendSettings();
+                return;
               case "SettingsApplied":
                 if (!settled) {
                   settled = true;
@@ -281,7 +317,7 @@ export function deepgram(options: DeepgramOptions): VoiceAdapter<"deepgram", Dee
                 const last = spoken.at(-1);
                 if (last && last.role === role) last.text += message.content;
                 else spoken.push({ role, text: message.content });
-                emit({ type: role === "user" ? "heard" : "said", delta: message.content, raw: message });
+                emit({ type: role === "user" ? "heard" : "said", delta: message.content, complete: true, raw: message });
                 return;
               }
               case "UserStartedSpeaking":
@@ -319,22 +355,25 @@ export function deepgram(options: DeepgramOptions): VoiceAdapter<"deepgram", Dee
               }
               case "Warning":
                 return;
-              case "Error":
+              case "Error": {
+                const description = redact(String(message.description ?? "Deepgram voice agent error"), [apiKey]).slice(0, 240);
+                // An error before Settings is applied means the line never opened: fail it with the reason.
+                if (!settled) {
+                  return fail(new VoiceAdapterError({ adapter: "deepgram", code: "provider_error", message: description, cause: message }));
+                }
                 emit({
                   type: "error",
                   code: typeof message.code === "string" ? message.code : "DEEPGRAM_ERROR",
-                  message: redact(String(message.description ?? "Deepgram voice agent error"), [apiKey]).slice(0, 240),
+                  message: description,
                   raw: message,
                 });
                 return;
+              }
               default:
                 return;
             }
           };
 
-          const onOpen = () => send(buildSettings(input, spoken));
-          if (ws.readyState === WebSocket.OPEN) onOpen();
-          else ws.on("open", onOpen);
           ws.on("message", (data, isBinary) => {
             const chunk = rawToBytes(data);
             if (isBinary) {
