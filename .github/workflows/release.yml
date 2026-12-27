@@ -2,7 +2,7 @@
 # Uses npm trusted publishing: no token, OIDC proves the workflow to npm and
 # the package is published with provenance. One-time setup on npmjs.com:
 # Package → Settings → Trusted publisher → GitHub Actions:
-#   owner AshikNesin, repository voice-agent-sdk, workflow release.yml, environment release
+#   owner AshikNesin, repository agent-voice-sdk, workflow release.yml, environment release
 name: Release
 
 on:
